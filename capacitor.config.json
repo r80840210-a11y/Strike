@@ -1,9 +1,0 @@
-{
-  "appId": "com.strike3d.game",
-  "appName": "Strike 3D",
-  "webDir": "www",
-  "server": {
-    "url": "https://ВАШ-АДРЕС.onrender.com",
-    "cleartext": false
-  }
-}
