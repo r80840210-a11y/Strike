@@ -3,7 +3,7 @@
   "appName": "Strike 3D",
   "webDir": "www",
   "server": {
-    "url": "https://ВАШ-АДРЕС.onrender.com",
+    "url": "https://iris-pe9d.onrender.com",
     "cleartext": false
   }
 }
