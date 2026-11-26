@@ -2,7 +2,7 @@
 // Адрес сервера — тот же, что в capacitor.config.json.
 const { app, BrowserWindow } = require('electron');
 
-const GAME_URL = 'https://ВАШ-АДРЕС.onrender.com';
+const GAME_URL = 'https://iris-pe9d.onrender.com';
 
 function createWindow() {
   const win = new BrowserWindow({
