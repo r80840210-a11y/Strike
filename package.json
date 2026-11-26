@@ -1,20 +1,12 @@
 {
-  "name": "strike3d-wrapper",
+  "name": "strike3d-server",
   "version": "0.1.1",
   "private": true,
-  "main": "main.js",
-  "scripts": {
-    "start": "electron ."
-  },
-  "devDependencies": {
-    "electron": "^31.0.0",
-    "electron-builder": "^24.13.3"
-  },
-  "build": {
-    "appId": "com.strike3d.game",
-    "productName": "Strike3D",
-    "files": ["main.js", "package.json"],
-    "win": { "target": "portable" },
-    "asar": true
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
   }
 }
