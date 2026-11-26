@@ -1,0 +1,90 @@
+name: Сборка Strike 3D
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: ПК (.exe)
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strike3D-PC
+          path: wrapper/dist/*.exe
+          retention-days: 3
+
+  android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npm install @capacitor/core@6 @capacitor/android@6 @capacitor/cli@6
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strike3D-Android
+          path: wrapper/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 3
+
+  ios:
+    name: iPhone (.ipa, без подписи)
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm install @capacitor/core@6 @capacitor/ios@6 @capacitor/cli@6
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Сборка приложения без подписи
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Упаковка в IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -name "*.app" -maxdepth 1 | head -n 1)
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r Strike3D.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strike3D-iPhone
+          path: wrapper/Strike3D.ipa
+          retention-days: 3
