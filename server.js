@@ -65,8 +65,9 @@ function endMatch(r, text) {
 function startMatch(r) {
   r.started = true;
   r.tk = { A: 0, B: 0 };
+  r.gun = ['ak', 'm4', 'awp'][Math.floor(Math.random() * 3)]; // в дуэли у обоих одинаковое оружие
   r.players.forEach((p) => { p.hp = 100; p.alive = true; p.k = 0; p.d = 0; });
-  r.players.forEach((p) => send(p.ws, { t: 'match', mode: r.mode, map: r.map, team: p.team, spawn: spawnIdx(p.team) }));
+  r.players.forEach((p) => send(p.ws, { t: 'match', mode: r.mode, map: r.map, team: p.team, spawn: spawnIdx(p.team), gun: r.gun }));
   scoreAll(r);
   sendRoom(r);
 }
@@ -135,7 +136,7 @@ function reattach(ws, r, p) {
   c.room = r.code;
   sendRoom(r);
   if (r.started) {
-    send(ws, { t: 'match', mode: r.mode, map: r.map, team: p.team, spawn: spawnIdx(p.team) });
+    send(ws, { t: 'match', mode: r.mode, map: r.map, team: p.team, spawn: spawnIdx(p.team), gun: r.gun });
     scoreAll(r);
   }
 }
