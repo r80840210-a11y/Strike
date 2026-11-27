@@ -11,6 +11,7 @@ const MAPS = { sklad: true, city: true };
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const RESPAWN_MS = 3000;
 const REMATCH_MS = 8000;
+const ROOM_GRACE_MS = 10 * 60 * 1000;
 
 const app = express();
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'Strike_3D.html')));
@@ -72,7 +73,10 @@ function leaveRoom(ws) {
   c.room = null;
   if (!r) return;
   r.players = r.players.filter((p) => p.id !== c.id);
-  if (r.players.length === 0) { rooms.delete(r.code); return; }
+  if (r.players.length === 0) {
+    r.emptyTimer = setTimeout(() => { const rr = rooms.get(r.code); if (rr && rr.players.length === 0) rooms.delete(r.code); }, ROOM_GRACE_MS);
+    return;
+  }
   if (r.host === c.id) r.host = r.players[0].id;
   if (r.started && r.players.length < MODES[r.mode].max) endMatch(r, 'Игрок вышел. Матч окончен.');
   else { sendRoom(r); if (r.started) scoreAll(r); }
@@ -80,6 +84,7 @@ function leaveRoom(ws) {
 
 function addPlayer(ws, r, nick) {
   const c = clients.get(ws);
+  if (r.emptyTimer) { clearTimeout(r.emptyTimer); r.emptyTimer = null; }
   const a = r.players.filter((p) => p.team === 'A').length;
   const b = r.players.length - a;
   r.players.push({ id: c.id, nick: String(nick || 'Игрок').slice(0, 16), team: a <= b ? 'A' : 'B', ws, hp: 100, alive: true, k: 0, d: 0 });
@@ -165,6 +170,10 @@ wss.on('connection', (ws) => {
         send(t.ws, { t: 'respawn', spawn: spawnIdx(t.team) });
         scoreAll(rr);
       }, RESPAWN_MS);
+
+    } else if (m.t === 'start') {
+      if (!r || r.host !== c.id || r.started || r.players.length < 1) return;
+      startMatch(r);
 
     } else if (m.t === 'leave') {
       leaveRoom(ws);
