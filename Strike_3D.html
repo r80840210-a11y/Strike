@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Strike 3D V0.1.2</title>
+<title>Strike 3D V0.1.3</title>
 <style>
 :root{--bg:#0f141b;--fg:#eef1f5;--mut:#8c98a8;--ac:#ffb020;--pn:#171e28;--ln:#2b3544;--red:#e5484d;box-sizing:border-box}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f141b}}
@@ -1566,17 +1566,26 @@ function onlReset(){
   window.__onl=false;st='lobby';$('hud').style.display='none';$('lobby').style.display='';onlSb.style.display='none';
 }
 function onlStart(m){
-  window.__onl=true;
-  MODE=m.mode;MAP=m.map;FT=m.team==='A'?'T':'CT';team=FT;bt=team==='T'?'CT':'T';
-  BS.forEach(b=>scene.remove(b.g));BS=[];
-  loadMap(m.map);MAP=m.map;
-  mKi=mDe=0;ms={k:0,d:0,a:0,hs:0,dmg:0,sh:0,hit:0,j:0,ns:0};pdm={};
-  ammo={};inv=['knife','glock',team==='T'?'ak':'m4'];inv.forEach(giveAmmo);
-  st='play';$('lobby').style.display='none';$('hud').style.display='block';
-  phase='live';hp=100;pa=true;firing=false;scoped=false;
-  const sp=ONL_SPAWN[m.spawn]||ONL_SPAWN[0];pos.set(sp[0],1.7,sp[1]);yaw=sp[2];
-  equip(2);hudUp();
-  bn(m.mode==='duel'?'Дуэль 1×1 · до 10 убийств':'Командный бой · до 25 убийств');
+  try{
+    window.__onl=true;
+    paused=false;if($('sbk'))$('sbk').style.display='none';
+    MODE=m.mode;MAP=m.map;FT=m.team==='A'?'T':'CT';team=FT;bt=team==='T'?'CT':'T';
+    sc=[0,0];tk=[0,0];money=0;
+    BS.forEach(b=>scene.remove(b.g));BS=[];
+    loadMap(m.map);MAP=m.map;
+    mKi=mDe=0;ms={k:0,d:0,a:0,hs:0,dmg:0,sh:0,hit:0,j:0,ns:0};pdm={};
+    ammo={};inv=['knife','glock',team==='T'?'ak':'m4'];inv.forEach(giveAmmo);
+    st='play';$('lobby').style.display='none';$('hud').style.display='block';
+    try{$('ch').style.setProperty('--cc',S.cc)}catch(e){}
+    tbs='';phase='live';hp=100;pa=true;firing=false;scoped=false;
+    const sp=ONL_SPAWN[m.spawn]||ONL_SPAWN[0];pos.set(sp[0],1.7,sp[1]);yaw=sp[2];pitch=0;
+    equip(2);hudUp();
+    bn(m.mode==='duel'?'Дуэль 1×1 · до 10 убийств':'Командный бой · до 25 убийств');
+  }catch(e){
+    console.error(e);
+    window.__onl=false;st='lobby';$('hud').style.display='none';$('lobby').style.display='';
+    addSys('Ошибка запуска матча: '+(e&&e.message?e.message:e));
+  }
 }
 function onlHurt(m){
   hp=m.hp;
@@ -1625,5 +1634,5 @@ document.getElementById('lobby').addEventListener('click',e=>{
 drawNew();setTab('create');showMenu();
 })();
 </script>
-<div id="ver" style="position:fixed;right:8px;bottom:6px;z-index:30;font:700 11px Arial,sans-serif;color:#8c98a8;opacity:.8;pointer-events:none;user-select:none">V0.1.2</div>
+<div id="ver" style="position:fixed;right:8px;bottom:6px;z-index:30;font:700 11px Arial,sans-serif;color:#8c98a8;opacity:.8;pointer-events:none;user-select:none">V0.1.3</div>
 </body></html>
