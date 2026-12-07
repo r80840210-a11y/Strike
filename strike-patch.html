@@ -1,0 +1,97 @@
+<!-- ===== ПАТЧ: онлайн без рейтинга, код комнаты и чат в матче. Вставить перед <div id="ver" ===== -->
+<style>
+.xsb{display:none!important}
+body.onl #info{display:none}
+#rcode{position:fixed;top:58px;left:50%;transform:translateX(-50%);z-index:8;display:none;background:#000b;color:#fff;font:800 13px Arial,sans-serif;letter-spacing:1.5px;padding:3px 12px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#cf{position:fixed;top:86px;left:50%;transform:translateX(-50%);width:min(340px,70vw);z-index:8;display:none;flex-direction:column;gap:3px;pointer-events:none}
+.cm{background:#000a;color:#fff;font:600 13px Arial,sans-serif;padding:3px 8px;border-radius:7px;word-break:break-word}
+.cm b{color:#ffb020}
+#cb{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);z-index:8;width:44px;height:44px;padding:0;border-radius:50%;display:none;align-items:center;justify-content:center;background:#000a;border:2px solid #ffffff66}
+#ci{position:fixed;top:50px;left:50%;transform:translateX(-50%);width:min(440px,92vw);z-index:50;display:none;gap:6px;align-items:center;background:#0b0f15f0;padding:8px;border-radius:12px;border:1px solid #2b3544}
+#ci input{flex:1;min-width:0}
+</style>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+let ws=null,code='',scope='all',chatOpen=false,wasBuy=false;
+
+// --- перехват WebSocket: узнаём код комнаты и ловим чат
+const WS=window.WebSocket;
+function WSW(u,p){const s=p?new WS(u,p):new WS(u);ws=s;
+  s.addEventListener('message',e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.t==='room'&&m.room)code=m.room.code;
+    else if(m.t==='left')code='';
+    else if(m.t==='chat')addMsg(m)});
+  return s}
+WSW.prototype=WS.prototype;['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(k=>WSW[k]=WS[k]);
+window.WebSocket=WSW;
+const roomCode=()=>{if(code)return code;try{return localStorage.getItem('s3d_room')||''}catch(e){return ''}};
+
+// --- убрать плашку «Игрок 0 до 10»
+[...document.body.children].forEach(el=>{
+  if(el.tagName==='DIV'&&el.style.position==='fixed'&&el.style.zIndex==='45'&&el.style.pointerEvents==='none')el.classList.add('xsb')});
+
+// --- элементы: код комнаты, лента чата, кнопка, поле ввода
+document.body.insertAdjacentHTML('beforeend',
+ '<div id="rcode"></div><div id="cf"></div>'
++'<button id="cb" aria-label="Чат"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 4h16v12H9l-5 4z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>'
++'<div id="ci"><button id="cs">Все</button><input type="text" id="cin" maxlength="120" placeholder="Сообщение…" autocomplete="off"><button id="cx" class="pri">➤</button></div>');
+
+function addMsg(m){
+  if(!window.__onl||st!=='play')return;
+  const f=$('cf'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
+  d.className='cm';b.textContent=(m.from||'')+(m.scope==='team'?' [команда]':'')+': ';s.textContent=m.text||'';
+  d.appendChild(b);d.appendChild(s);f.appendChild(d);
+  while(f.children.length>6)f.firstChild.remove();
+  setTimeout(()=>d.remove(),9000)}
+
+function openChat(){
+  if(chatOpen)return;chatOpen=true;wasBuy=buyOpen;buyOpen=true;
+  $('ci').style.display='flex';
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('cin').focus()}
+function closeChat(){
+  if(!chatOpen)return;chatOpen=false;buyOpen=wasBuy;
+  $('ci').style.display='none';$('cin').blur();
+  setTimeout(()=>{if(window.lockPtr)window.lockPtr()},0)}
+function sendMsg(){
+  const t=$('cin').value.trim();
+  if(t&&ws&&ws.readyState===1)ws.send(JSON.stringify({t:'chat',scope:MODE==='tdm'?scope:'all',text:t.slice(0,120)}));
+  $('cin').value='';closeChat()}
+
+$('cb').onclick=openChat;
+$('cx').onclick=sendMsg;
+$('cs').onclick=()=>{scope=scope==='all'?'team':'all';$('cs').textContent=scope==='all'?'Все':'Команда'};
+$('cin').addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Enter'){e.preventDefault();sendMsg()}
+  else if(e.key==='Escape'){e.preventDefault();closeChat()}});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Enter'&&!chatOpen&&window.__onl&&st==='play'&&!paused&&e.target.tagName!=='INPUT'){e.preventDefault();openChat()}});
+
+// --- показ/скрытие элементов в онлайн-матче
+setInterval(()=>{
+  const play=!!window.__onl&&st==='play',on=play&&!paused,r=roomCode();
+  document.body.classList.toggle('onl',play);
+  $('rcode').style.display=on&&r?'block':'none';$('rcode').textContent='КОД: '+r;
+  $('cf').style.display=on?'flex':'none';
+  $('cb').style.display=on?'flex':'none';
+  $('cs').style.display=MODE==='tdm'?'':'none';
+  if(!on&&chatOpen)closeChat();
+  if(window.__onl&&$('pn'))$('pn').textContent='Выход из онлайн-матча не влияет на рейтинг и статистику';
+},200);
+
+// --- онлайн не относится к рейтингу и статистике
+const _leave=window.leave;
+window.leave=function(){
+  if(window.__onl){
+    paused=false;$('pso').style.display='none';closeChat();
+    const b=$('onLeave');if(b)b.click();
+    pg('pG');return}
+  return _leave.apply(this,arguments)};
+const _mo=window.matchOver;
+window.matchOver=function(){if(window.__onl)return;return _mo.apply(this,arguments)};
+const _rt=window.rate;
+window.rate=function(){if(window.__onl)return '';return _rt.apply(this,arguments)};
+})();
+</script>
